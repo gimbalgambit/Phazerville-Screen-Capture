@@ -57,19 +57,29 @@ def ensure_source(source: Path, version: str) -> None:
                 f"{source} exists but is not a wxWidgets source tree. "
                 "Move it aside or remove it before retrying."
             )
-        return
-
-    source.parent.mkdir(parents=True, exist_ok=True)
+    else:
+        source.parent.mkdir(parents=True, exist_ok=True)
+        run(
+            [
+                "git",
+                "clone",
+                "--depth",
+                "1",
+                "--branch",
+                f"v{version}",
+                "https://github.com/wxWidgets/wxWidgets.git",
+                str(source),
+            ]
+        )
     run(
         [
             "git",
-            "clone",
-            "--depth",
-            "1",
-            "--branch",
-            f"v{version}",
-            "https://github.com/wxWidgets/wxWidgets.git",
+            "-C",
             str(source),
+            "submodule",
+            "update",
+            "--init",
+            "--recursive",
         ]
     )
 

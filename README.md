@@ -6,6 +6,15 @@ Just connect by USB and you will see your Ornament & Crime display shown on your
 
 ![screenshot](./resources/screenshot.png)
 
+## Capturing images
+
+Use the **Capture** menu to save the current display as a PNG, or start/stop an
+animated GIF recording. The shortcuts are **Cmd+Shift+S** and **Cmd+Shift+R**
+on macOS, and **Ctrl+Shift+S** and **Ctrl+Shift+R** on other platforms. GIF
+recordings sample at 10 frames per second and stop automatically after 30
+seconds. Capture files are saved to the Desktop with the current display scale
+in the filename.
+
 ## Building on macOS
 
 The build script requires Python 3, Git, CMake, and the Xcode Command Line Tools.
