@@ -27,6 +27,7 @@ public:
 	~MyFrame();
 private:
 	wxStaticBitmap *bitmap;
+	wxPanel *panel;
 	size_t scale;
 	uint32_t color;
 	unsigned char framebuffer[((128+MARGIN*2)*MAX_SCALE)*((64+MARGIN*2)*MAX_SCALE)*3];
@@ -48,6 +49,7 @@ private:
 	void OnToggleGifRecording(wxCommandEvent& event);
 	void OnRecordingTimer(wxTimerEvent& event);
 	void OnStatusTimer(wxTimerEvent& event);
+	void OnPanelSize(wxSizeEvent& event);
 	void OnClose(wxCloseEvent& event);
 	void OnScale(wxCommandEvent& event);
 	void OnColor(wxCommandEvent& event);
@@ -55,6 +57,8 @@ private:
 	void StartGifRecording();
 	void StopGifRecording();
 	void ShowCaptureSavedStatus(const wxString& path);
+	void UpdateScaleForClientSize(const wxSize& size);
+	void RenderCurrentFrame();
 };
 
 #define ID_RAW_DATA	1

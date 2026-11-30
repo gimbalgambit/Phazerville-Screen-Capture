@@ -4,6 +4,11 @@ Use with Ornament & Crime modular synth running [Phazerville](https://github.com
 
 Just connect by USB and you will see your Ornament & Crime display shown on your computer.
 
+Resize the window to automatically select the largest integer display scale
+that fits, from 1x to 10x. The image is centered when it doesn't fill the
+display area. Use Cmd+1 through Cmd+9 (Ctrl+1 through Ctrl+9 on other
+platforms) to select 1x through 9x; use Cmd+0 or Ctrl+0 for 10x.
+
 ![screenshot](./resources/screenshot.png)
 
 ## Capturing images

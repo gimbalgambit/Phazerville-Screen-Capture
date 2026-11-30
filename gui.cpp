@@ -7,6 +7,8 @@ wxIMPLEMENT_APP(MyApp);
 static const size_t GIF_CAPTURE_MAX_FRAMES = 300;
 static const int GIF_CAPTURE_INTERVAL_MS = 100;
 static const int CAPTURE_STATUS_TIMEOUT_MS = 4000;
+static const int DISPLAY_WIDTH = 128 + MARGIN * 2;
+static const int DISPLAY_HEIGHT = 64 + MARGIN * 2;
 
 bool MyApp::OnInit()
 {
@@ -57,9 +59,9 @@ MyFrame::MyFrame(long x, long y, long w, long h, wxConfig *c) :
 	menuEdit->Append(wxID_COPY);
 	menuScale = new wxMenu;
 	for (unsigned int i=1; i <= MAX_SCALE; i++) {
-		char buf[4];
-		snprintf(buf, sizeof(buf), "%uX", i);
-		menuScale->AppendRadioItem(ID_SCALE1 + i - 1, buf);
+		const int key = i == MAX_SCALE ? '0' : '0' + i;
+		menuScale->AppendRadioItem(ID_SCALE1 + i - 1,
+			wxString::Format("%uX\tCtrl+%c", i, key));
 	}
 	menuScale->Check(ID_SCALE1 + scale - 1, true);
 	menuColor = new wxMenu;
@@ -77,20 +79,40 @@ MyFrame::MyFrame(long x, long y, long w, long h, wxConfig *c) :
 	menuBar->Append(menuColor, "&Color");
 	menuBar->Append(menuCapture, "&Capture");
 	SetMenuBar(menuBar);
-	wxAcceleratorEntry accelerators[] = {
+	wxAcceleratorEntry accelerators[2 + MAX_SCALE] = {
 		wxAcceleratorEntry(wxACCEL_CMD | wxACCEL_SHIFT, 'S', ID_CAPTURE_IMAGE),
 		wxAcceleratorEntry(wxACCEL_CMD | wxACCEL_SHIFT, 'R', ID_TOGGLE_GIF_RECORDING)
 	};
-	SetAcceleratorTable(wxAcceleratorTable(2, accelerators));
+	for (unsigned int i = 1; i <= MAX_SCALE; i++) {
+		const int key = i == MAX_SCALE ? '0' : '0' + i;
+		accelerators[1 + i] =
+			wxAcceleratorEntry(wxACCEL_CMD, key, ID_SCALE1 + i - 1);
+	}
+	SetAcceleratorTable(wxAcceleratorTable(2 + MAX_SCALE, accelerators));
 	CreateStatusBar();
 	SetStatusText("For Science");
 	SetIcon(wxIcon(icon_xpm));
-	wxPanel *panel = new wxPanel(this, wxID_ANY);
+	panel = new wxPanel(this, wxID_ANY);
 	panel->SetDoubleBuffered(true);
+	wxBoxSizer *frameSizer = new wxBoxSizer(wxVERTICAL);
+	frameSizer->Add(panel, 1, wxEXPAND);
+	SetSizer(frameSizer);
+	const wxSize minimumDisplaySize(DISPLAY_WIDTH, DISPLAY_HEIGHT);
+	panel->SetMinSize(minimumDisplaySize);
+	SetMinClientSize(minimumDisplaySize);
 	memset(framebuffer, 0, sizeof(framebuffer));
-	memset(&currentRaw, 0xFF, sizeof(currentRaw));
+	memset(&currentRaw, 0, sizeof(currentRaw));
 	bitmap = new wxStaticBitmap(panel, wxID_ANY,
 		wxImage((128+MARGIN*2)*scale, (64+MARGIN*2)*scale, framebuffer, true));
+	wxBoxSizer *panelSizer = new wxBoxSizer(wxVERTICAL);
+	panelSizer->AddStretchSpacer();
+	wxBoxSizer *imageSizer = new wxBoxSizer(wxHORIZONTAL);
+	imageSizer->AddStretchSpacer();
+	imageSizer->Add(bitmap, 0, wxALIGN_CENTER_VERTICAL);
+	imageSizer->AddStretchSpacer();
+	panelSizer->Add(imageSizer, 0, wxEXPAND);
+	panelSizer->AddStretchSpacer();
+	panel->SetSizer(panelSizer);
 	// set up GUI events to run functions
 	Bind(wxEVT_THREAD, &MyFrame::OnRawData, this, ID_RAW_DATA);
 	Bind(wxEVT_MENU, &MyFrame::OnCopy, this, wxID_COPY);
@@ -104,7 +126,10 @@ MyFrame::MyFrame(long x, long y, long w, long h, wxConfig *c) :
 	Bind(wxEVT_TIMER, &MyFrame::OnRecordingTimer, this, ID_GIF_RECORDING_TIMER);
 	statusTimer.SetOwner(this, ID_STATUS_TIMER);
 	Bind(wxEVT_TIMER, &MyFrame::OnStatusTimer, this, ID_STATUS_TIMER);
+	panel->Bind(wxEVT_SIZE, &MyFrame::OnPanelSize, this);
 	Bind(wxEVT_CLOSE_WINDOW, &MyFrame::OnClose, this);
+	Layout();
+	UpdateScaleForClientSize(panel->GetClientSize());
 	// start the USB device detection thread
 	USB_Device_Detect_Thread *t = new USB_Device_Detect_Thread(this);
 	t->Run();
@@ -305,6 +330,14 @@ void MyFrame::OnRawData(wxThreadEvent& event)
 {
 	RawScreenData data = event.GetPayload<RawScreenData>();
 	currentRaw = data;
+	RenderCurrentFrame();
+}
+
+void MyFrame::RenderCurrentFrame()
+{
+	const int width = DISPLAY_WIDTH * scale;
+	const int height = DISPLAY_HEIGHT * scale;
+	memset(framebuffer, 0, static_cast<size_t>(width) * height * 3);
 	char linebuffer[128*MAX_SCALE*3];
 	const size_t fb_linelen = (128 + MARGIN * 2) * scale * 3;
 	const size_t top_margin = fb_linelen * MARGIN * scale;
@@ -312,7 +345,7 @@ void MyFrame::OnRawData(wxThreadEvent& event)
 	for (size_t y=0; y < 64; y++) {
 		char *p = linebuffer;
 		for (size_t x=0; x < 128; x++) {
-			uint32_t c = getPixel(data.buf, x, y) ? 0 : color;
+			uint32_t c = getPixel(currentRaw.buf, x, y) ? 0 : color;
 			for (size_t i=0; i < scale; i++) {
 				*p++ = c >> 16;
 				*p++ = c >> 8;
@@ -325,7 +358,24 @@ void MyFrame::OnRawData(wxThreadEvent& event)
 				linebuffer, 128 * scale * 3);
 		}
 	}
-	bitmap->SetBitmap(wxImage((128+MARGIN*2)*scale, (64+MARGIN*2)*scale, framebuffer, true));
+	bitmap->SetBitmap(wxImage(width, height, framebuffer, true));
+	bitmap->SetSize(width, height);
+}
+
+void MyFrame::UpdateScaleForClientSize(const wxSize& size)
+{
+	size_t widthScale = size.GetWidth() / DISPLAY_WIDTH;
+	size_t heightScale = size.GetHeight() / DISPLAY_HEIGHT;
+	size_t newScale = widthScale < heightScale ? widthScale : heightScale;
+	if (newScale < 1) newScale = 1;
+	if (newScale > MAX_SCALE) newScale = MAX_SCALE;
+
+	if (newScale != scale) {
+		scale = newScale;
+		menuScale->Check(ID_SCALE1 + scale - 1, true);
+		RenderCurrentFrame();
+	}
+	panel->Layout();
 }
 
 void MyFrame::OnCopy(wxCommandEvent& event)
@@ -458,8 +508,19 @@ void MyFrame::OnScale(wxCommandEvent& event)
 	printf("scale event, newscale = %u\n", newscale);
 	if (newscale < 1 || newscale > MAX_SCALE) return;
 	scale = newscale;
-	memset(framebuffer, 0, sizeof(framebuffer));
-	bitmap->SetBitmap(wxImage((128+MARGIN*2)*scale, (64+MARGIN*2)*scale, framebuffer, true));
+	menuScale->Check(ID_SCALE1 + scale - 1, true);
+	RenderCurrentFrame();
+	panel->SetMinSize(wxSize(DISPLAY_WIDTH * scale, DISPLAY_HEIGHT * scale));
+	GetSizer()->Fit(this);
+	panel->SetMinSize(wxSize(DISPLAY_WIDTH, DISPLAY_HEIGHT));
+	Layout();
+	panel->Layout();
+}
+
+void MyFrame::OnPanelSize(wxSizeEvent& event)
+{
+	UpdateScaleForClientSize(event.GetSize());
+	event.Skip();
 }
 
 void MyFrame::OnColor(wxCommandEvent& event)
