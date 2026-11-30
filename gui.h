@@ -35,6 +35,7 @@ private:
 	wxMenu *menuColor;
 	wxMenuItem *gifRecordingMenuItem;
 	wxTimer recordingTimer;
+	wxTimer statusTimer;
 	wxStopWatch recordingStopwatch;
 	bool recording;
 	size_t recordingScale;
@@ -46,12 +47,14 @@ private:
 	void OnCaptureImage(wxCommandEvent& event);
 	void OnToggleGifRecording(wxCommandEvent& event);
 	void OnRecordingTimer(wxTimerEvent& event);
+	void OnStatusTimer(wxTimerEvent& event);
 	void OnClose(wxCloseEvent& event);
 	void OnScale(wxCommandEvent& event);
 	void OnColor(wxCommandEvent& event);
 	void OnExit(wxCommandEvent& event);
 	void StartGifRecording();
 	void StopGifRecording();
+	void ShowCaptureSavedStatus(const wxString& path);
 };
 
 #define ID_RAW_DATA	1
@@ -62,3 +65,4 @@ private:
 #define ID_CAPTURE_IMAGE 200
 #define ID_TOGGLE_GIF_RECORDING 201
 #define ID_GIF_RECORDING_TIMER 202
+#define ID_STATUS_TIMER 203

@@ -6,6 +6,7 @@ wxIMPLEMENT_APP(MyApp);
 
 static const size_t GIF_CAPTURE_MAX_FRAMES = 300;
 static const int GIF_CAPTURE_INTERVAL_MS = 100;
+static const int CAPTURE_STATUS_TIMEOUT_MS = 4000;
 
 bool MyApp::OnInit()
 {
@@ -107,6 +108,8 @@ MyFrame::MyFrame(long x, long y, long w, long h, wxConfig *c) :
 	Bind(wxEVT_MENU, &MyFrame::OnExit, this, wxID_EXIT);
 	recordingTimer.SetOwner(this, ID_GIF_RECORDING_TIMER);
 	Bind(wxEVT_TIMER, &MyFrame::OnRecordingTimer, this, ID_GIF_RECORDING_TIMER);
+	statusTimer.SetOwner(this, ID_STATUS_TIMER);
+	Bind(wxEVT_TIMER, &MyFrame::OnStatusTimer, this, ID_STATUS_TIMER);
 	Bind(wxEVT_CLOSE_WINDOW, &MyFrame::OnClose, this);
 	// start the USB device detection thread
 	USB_Device_Detect_Thread *t = new USB_Device_Detect_Thread(this);
@@ -360,7 +363,7 @@ void MyFrame::OnCaptureImage(wxCommandEvent& event)
 			wxOK | wxICON_ERROR, this);
 		return;
 	}
-	SetStatusText("Image saved to " + path);
+	ShowCaptureSavedStatus(path);
 }
 
 void MyFrame::OnToggleGifRecording(wxCommandEvent& event)
@@ -376,6 +379,7 @@ void MyFrame::StartGifRecording()
 	recordingColor = color;
 	recordingFrames.push_back(currentRaw);
 	recordingStopwatch.Start();
+	statusTimer.Stop();
 	recording = true;
 	if (!recordingTimer.Start(GIF_CAPTURE_INTERVAL_MS)) {
 		recording = false;
@@ -427,7 +431,7 @@ void MyFrame::StopGifRecording()
 		return;
 	}
 	recordingFrames.clear();
-	SetStatusText("GIF saved to " + path);
+	ShowCaptureSavedStatus(path);
 }
 
 void MyFrame::OnRecordingTimer(wxTimerEvent& event)
@@ -441,9 +445,24 @@ void MyFrame::OnRecordingTimer(wxTimerEvent& event)
 	}
 }
 
+void MyFrame::OnStatusTimer(wxTimerEvent& event)
+{
+	if (recording) SetStatusText("Recording GIF (maximum 30 seconds)");
+	else SetStatusText("For Science");
+}
+
+void MyFrame::ShowCaptureSavedStatus(const wxString& path)
+{
+	const wxFileName filename(path);
+	SetStatusText("Saved to Desktop/" + filename.GetFullName());
+	if (!statusTimer.Start(CAPTURE_STATUS_TIMEOUT_MS, true))
+		wxLogWarning("Could not start capture status timeout.");
+}
+
 void MyFrame::OnClose(wxCloseEvent& event)
 {
 	if (recording) StopGifRecording();
+	statusTimer.Stop();
 	event.Skip();
 }
 
