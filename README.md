@@ -4,7 +4,21 @@ Use with Ornament & Crime modular synth running [Phazerville](https://github.com
 
 Just connect by USB and you will see your Ornament & Crime display shown on your computer.
 
+Resize the window to automatically select the largest integer display scale
+that fits, from 1x to 10x. The image is centered when it doesn't fill the
+display area. Use Cmd+1 through Cmd+9 (Ctrl+1 through Ctrl+9 on other
+platforms) to select 1x through 9x; use Cmd+0 or Ctrl+0 for 10x.
+
 ![screenshot](./resources/screenshot.png)
+
+## Capturing images
+
+Use the **Capture** menu to save the current display as a PNG, or start/stop an
+animated GIF recording. The shortcuts are **Cmd+Shift+S** and **Cmd+Shift+R**
+on macOS, and **Ctrl+Shift+S** and **Ctrl+Shift+R** on other platforms. GIF
+recordings sample at 10 frames per second and stop automatically after 30
+seconds. Capture files are saved to the Desktop with the current display scale
+in the filename.
 
 ## Building on macOS
 

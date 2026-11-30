@@ -35,7 +35,13 @@
 #include <wx/mstream.h>
 #include <wx/clipbrd.h>
 #include <wx/thread.h>
+#include <wx/stopwatch.h>
+#include <wx/accel.h>
+#include <wx/datetime.h>
+#include <wx/file.h>
+#include <wx/filefn.h>
 #ifdef WINDOWS
 #include <process.h>
 #endif
 #include <cstdint>
+#include <unordered_map>
