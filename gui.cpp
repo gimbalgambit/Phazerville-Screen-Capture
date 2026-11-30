@@ -67,15 +67,9 @@ MyFrame::MyFrame(long x, long y, long w, long h, wxConfig *c) :
 	menuColor->AppendRadioItem(ID_COLOR2, "Pale");
 	menuColor->AppendRadioItem(ID_COLOR3, "Random");
 	wxMenu *menuCapture = new wxMenu;
-#ifdef MACOS
-	const char *shortcutPrefix = "Cmd";
-#else
-	const char *shortcutPrefix = "Ctrl";
-#endif
-	menuCapture->Append(ID_CAPTURE_IMAGE,
-		wxString::Format("Image\t%s-Shift-S", shortcutPrefix));
+	menuCapture->Append(ID_CAPTURE_IMAGE, "Image\tCtrl+Shift+S");
 	gifRecordingMenuItem = menuCapture->Append(ID_TOGGLE_GIF_RECORDING,
-		wxString::Format("Start Recording GIF\t%s-Shift-R", shortcutPrefix));
+		"Start Recording GIF\tCtrl+Shift+R");
 	wxMenuBar *menuBar = new wxMenuBar;
 	menuBar->Append(menuFile, "&File");
 	menuBar->Append(menuEdit, "&Edit");
@@ -393,11 +387,7 @@ void MyFrame::StartGifRecording()
 		menuScale->Enable(ID_SCALE1 + i, false);
 	for (int id = ID_COLOR1; id <= ID_COLOR3; id++)
 		menuColor->Enable(id, false);
-#ifdef MACOS
-	gifRecordingMenuItem->SetItemLabel("Stop Recording GIF\tCmd-Shift-R");
-#else
-	gifRecordingMenuItem->SetItemLabel("Stop Recording GIF\tCtrl-Shift-R");
-#endif
+	gifRecordingMenuItem->SetItemLabel("Stop Recording GIF\tCtrl+Shift+R");
 	SetStatusText("Recording GIF (maximum 30 seconds)");
 }
 
@@ -410,11 +400,7 @@ void MyFrame::StopGifRecording()
 		menuScale->Enable(ID_SCALE1 + i, true);
 	for (int id = ID_COLOR1; id <= ID_COLOR3; id++)
 		menuColor->Enable(id, true);
-#ifdef MACOS
-	gifRecordingMenuItem->SetItemLabel("Start Recording GIF\tCmd-Shift-R");
-#else
-	gifRecordingMenuItem->SetItemLabel("Start Recording GIF\tCtrl-Shift-R");
-#endif
+	gifRecordingMenuItem->SetItemLabel("Start Recording GIF\tCtrl+Shift+R");
 
 	const wxString path = makeCapturePath("gif", recordingScale);
 	if (path.empty()) {
